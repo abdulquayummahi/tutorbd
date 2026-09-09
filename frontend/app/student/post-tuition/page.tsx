@@ -2,23 +2,11 @@
 
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import axios from "axios"; // Imported for strict error typing
+import axios from "axios";
 import apiClient from "@/lib/axios";
 import { useRouter } from "next/navigation";
-
-// Fix: Removed the { invalid_type_error } object to resolve TS2353
-const createTuitionSchema = z.object({
-    title: z.string().min(5, "Title must be at least 5 characters"),
-    gradeLevel: z.string().min(1, "Please specify the education level"),
-    subjects: z.string().min(3, "Please specify at least one subject"),
-    salary: z.number().min(500, "Salary must be at least 500 BDT"),
-    location: z.string().min(5, "Please provide a valid location"),
-    daysPerWeek: z.number().min(1, "Must be at least 1 day").max(7, "Must be at most 7 days"),
-});
-
-type CreateTuitionFormValues = z.infer<typeof createTuitionSchema>;
+import { createTuitionSchema, type CreateTuitionFormValues } from "@/lib/validations";
 
 export default function PostTuitionPage() {
     const router = useRouter();
@@ -33,7 +21,6 @@ export default function PostTuitionPage() {
         setServerError(null);
         setSuccess(false);
         try {
-            // Axios Op 10: Post new tuition
             await apiClient.post("/tuitions", data);
             setSuccess(true);
             reset();
@@ -42,9 +29,8 @@ export default function PostTuitionPage() {
                 router.push("/student/my-posts");
             }, 1500);
 
-        } catch (error) { // Fix: Removed explicit ': any'
+        } catch (error) {
             if (axios.isAxiosError(error) && error.response?.status === 404) {
-                // Mock success for UI dev
                 setSuccess(true);
                 reset();
                 setTimeout(() => {
@@ -108,7 +94,6 @@ export default function PostTuitionPage() {
                         <input
                             type="number"
                             placeholder="e.g. 5000"
-                            // Fix: Tell RHF to convert the HTML string to a number for Zod
                             {...register("salary", { valueAsNumber: true })}
                             className={`w-full px-3 py-2 bg-white text-slate-900 placeholder-slate-400 border rounded-md focus:outline-none focus:ring-2 ${errors.salary ? "border-red-500" : "border-slate-300 focus:ring-indigo-200"}`}
                         />
@@ -118,7 +103,6 @@ export default function PostTuitionPage() {
                     <div>
                         <label className="block text-sm font-medium text-slate-700 mb-1">Days Per Week</label>
                         <select
-                            // Fix: Tell RHF to convert the HTML string to a number for Zod
                             {...register("daysPerWeek", { valueAsNumber: true })}
                             className={`w-full px-3 py-2 bg-white text-slate-900 border rounded-md focus:outline-none focus:ring-2 ${errors.daysPerWeek ? "border-red-500" : "border-slate-300 focus:ring-indigo-200"}`}
                         >

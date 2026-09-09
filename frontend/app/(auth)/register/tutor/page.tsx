@@ -2,23 +2,11 @@
 
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import apiClient from "@/lib/axios";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-
-const tutorRegistrationSchema = z.object({
-  fullName: z.string().min(3, "Full name must be at least 3 characters"),
-  email: z.string().email("Please enter a valid email address"),
-  phone: z.string().regex(/(^(\+8801|8801|01|008801))[1|3-9]{1}(\d){8}$/, "Please enter a valid Bangladeshi phone number"),
-  address: z.string().min(5, "Please provide your current address"),
-  highestEducation: z.string().min(1, "Please select your highest education level"),
-  preferredSubjects: z.string().min(2, "List at least one subject (e.g., Math, Physics)"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
-});
-
-type TutorRegistrationFormValues = z.infer<typeof tutorRegistrationSchema>;
+import { tutorRegistrationSchema, type TutorRegistrationFormValues } from "@/lib/validations";
 
 export default function TutorRegistrationPage() {
   const router = useRouter();

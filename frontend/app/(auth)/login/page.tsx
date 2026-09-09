@@ -2,18 +2,11 @@
 
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import apiClient from "@/lib/axios";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-
-const loginSchema = z.object({
-  identifier: z.string().min(3, "Please enter your Email or Phone number"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
-});
-
-type LoginFormValues = z.infer<typeof loginSchema>;
+import { loginSchema, type LoginFormValues } from "@/lib/validations";
 
 export default function UnifiedLoginPage() {
   const router = useRouter();
@@ -51,7 +44,6 @@ export default function UnifiedLoginPage() {
   };
 
   return (
-      /* Removed mt-10 so it centers properly in the AuthLayout */
       <div className="w-full max-w-md bg-white p-8 border border-slate-200 rounded-xl shadow-sm">
         <div className="mb-6 text-center">
           <h2 className="text-2xl font-bold text-slate-900">Welcome Back</h2>
@@ -87,7 +79,7 @@ export default function UnifiedLoginPage() {
           <div>
             <div className="flex justify-between items-center mb-1">
               <label className="block text-sm font-medium text-slate-700">Password</label>
-              <a href="#" className="text-xs text-blue-600 hover:underline">Forgot password?</a>
+              <Link href="#" className="text-xs text-blue-600 hover:underline">Forgot password?</Link>
             </div>
             <input
                 type="password"

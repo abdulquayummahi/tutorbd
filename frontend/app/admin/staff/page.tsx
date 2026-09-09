@@ -2,20 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import axios from "axios";
 import apiClient from "@/lib/axios";
-
-// Schema for creating new Admins or Moderators
-const createStaffSchema = z.object({
-    name: z.string().min(3, "Name must be at least 3 characters"),
-    email: z.string().email("Invalid email format"),
-    password: z.string().min(8, "Password must be at least 8 characters"),
-    role: z.enum(["Admin", "Moderator"], { required_error: "Role is required" }),
-});
-
-type CreateStaffFormValues = z.infer<typeof createStaffSchema>;
+import { createStaffSchema, type CreateStaffFormValues } from "@/lib/validations";
 
 interface StaffMember {
     id: number;
@@ -35,7 +25,6 @@ export default function StaffManagementPage() {
         resolver: zodResolver(createStaffSchema),
     });
 
-    // Fetch existing staff
     useEffect(() => {
         const fetchStaff = async () => {
             try {
@@ -48,7 +37,6 @@ export default function StaffManagementPage() {
                 else setStaffList([]);
             } catch (error) {
                 if (axios.isAxiosError(error) && error.response?.status === 404) {
-                    // Mock Fallback
                     setStaffList([
                         { id: 1, name: "Super Admin", email: "admin@tutorbd.com", role: "Admin", createdAt: "2026-01-01" },
                         { id: 2, name: "Mod Jane", email: "jane.mod@tutorbd.com", role: "Moderator", createdAt: "2026-05-12" },
@@ -61,7 +49,6 @@ export default function StaffManagementPage() {
         fetchStaff();
     }, []);
 
-    // Handle creating new staff
     const onSubmit = async (data: CreateStaffFormValues) => {
         setServerError(null);
         setSuccessMessage(null);
@@ -70,12 +57,10 @@ export default function StaffManagementPage() {
             setSuccessMessage(`${data.role} account created successfully!`);
             reset();
 
-            // Optimistically add to list (assuming response returns the new user with an ID)
             const newStaff = response.data?.user || { id: Math.random(), ...data, createdAt: new Date().toISOString().split('T')[0] };
             setStaffList((prev) => [...prev, newStaff]);
         } catch (error) {
             if (axios.isAxiosError(error) && error.response?.status === 404) {
-                // Mock Success
                 setSuccessMessage(`(Mock) ${data.role} created successfully!`);
                 setStaffList((prev) => [...prev, { id: Math.random(), ...data, createdAt: "Just now" }]);
                 reset();
@@ -95,7 +80,6 @@ export default function StaffManagementPage() {
         <div className="space-y-8">
             <h2 className="text-2xl font-bold text-slate-900">Staff Management</h2>
 
-            {/* Create Staff Form */}
             <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
                 <h3 className="text-lg font-bold text-slate-800 mb-4 border-b border-slate-100 pb-2">Create New Admin/Moderator</h3>
 
@@ -135,7 +119,6 @@ export default function StaffManagementPage() {
                 </form>
             </div>
 
-            {/* List Existing Staff */}
             <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
                 <table className="w-full text-left text-sm">
                     <thead className="bg-slate-50 text-slate-500 border-b border-slate-200">
