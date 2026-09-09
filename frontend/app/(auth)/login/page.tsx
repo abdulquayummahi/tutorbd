@@ -7,6 +7,7 @@ import apiClient from "@/lib/axios";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { loginSchema, type LoginFormValues } from "@/lib/validations";
+import { Input } from "@/components/ui/Input";
 
 export default function UnifiedLoginPage() {
   const router = useRouter();
@@ -63,34 +64,21 @@ export default function UnifiedLoginPage() {
         )}
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Email or Phone Number</label>
-            <input
-                type="text"
-                placeholder="you@example.com or 01XXXXXXXXX"
-                {...register("identifier")}
-                className={`w-full px-3 py-2 bg-white text-slate-900 placeholder-slate-400 border rounded-md focus:outline-none focus:ring-2 ${
-                    errors.identifier ? "border-red-500 focus:ring-red-200" : "border-slate-300 focus:ring-blue-200"
-                }`}
-            />
-            {errors.identifier && <p className="text-red-500 text-xs mt-1">{errors.identifier.message}</p>}
-          </div>
+          <Input
+              label="Email or Phone Number"
+              placeholder="you@example.com or 01XXXXXXXXX"
+              error={errors.identifier?.message}
+              {...register("identifier")}
+          />
 
-          <div>
-            <div className="flex justify-between items-center mb-1">
-              <label className="block text-sm font-medium text-slate-700">Password</label>
-              <Link href="#" className="text-xs text-blue-600 hover:underline">Forgot password?</Link>
-            </div>
-            <input
-                type="password"
-                placeholder="••••••••"
-                {...register("password")}
-                className={`w-full px-3 py-2 bg-white text-slate-900 placeholder-slate-400 border rounded-md focus:outline-none focus:ring-2 ${
-                    errors.password ? "border-red-500 focus:ring-red-200" : "border-slate-300 focus:ring-blue-200"
-                }`}
-            />
-            {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password.message}</p>}
-          </div>
+          <Input
+              label="Password"
+              type="password"
+              placeholder="••••••••"
+              error={errors.password?.message}
+              labelRight={<Link href="#" className="text-xs text-blue-600 hover:underline">Forgot password?</Link>}
+              {...register("password")}
+          />
 
           <button
               type="submit"

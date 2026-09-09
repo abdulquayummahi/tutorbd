@@ -6,6 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import axios from "axios";
 import apiClient from "@/lib/axios";
 import { createStaffSchema, type CreateStaffFormValues } from "@/lib/validations";
+import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 
 interface StaffMember {
     id: number;
@@ -56,7 +58,6 @@ export default function StaffManagementPage() {
             const response = await apiClient.post("/admin/staff", data);
             setSuccessMessage(`${data.role} account created successfully!`);
             reset();
-
             const newStaff = response.data?.user || { id: Math.random(), ...data, createdAt: new Date().toISOString().split('T')[0] };
             setStaffList((prev) => [...prev, newStaff]);
         } catch (error) {
@@ -76,6 +77,11 @@ export default function StaffManagementPage() {
 
     const safeStaffList = Array.isArray(staffList) ? staffList : [];
 
+    const roleOptions = [
+        { value: "Moderator", label: "Moderator" },
+        { value: "Admin", label: "Admin" }
+    ];
+
     return (
         <div className="space-y-8">
             <h2 className="text-2xl font-bold text-slate-900">Staff Management</h2>
@@ -87,30 +93,11 @@ export default function StaffManagementPage() {
                 {successMessage && <div className="mb-4 p-3 bg-green-50 text-green-700 border border-green-200 rounded-md text-sm">{successMessage}</div>}
 
                 <form onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
-                        <input type="text" {...register("name")} className={`w-full px-3 py-2 bg-white text-slate-900 border rounded-md focus:outline-none focus:ring-2 ${errors.name ? 'border-red-500' : 'border-slate-300 focus:ring-rose-200'}`} />
-                        {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name.message}</p>}
-                    </div>
-                    <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Email Address</label>
-                        <input type="email" {...register("email")} className={`w-full px-3 py-2 bg-white text-slate-900 border rounded-md focus:outline-none focus:ring-2 ${errors.email ? 'border-red-500' : 'border-slate-300 focus:ring-rose-200'}`} />
-                        {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email.message}</p>}
-                    </div>
-                    <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Temporary Password</label>
-                        <input type="password" {...register("password")} className={`w-full px-3 py-2 bg-white text-slate-900 border rounded-md focus:outline-none focus:ring-2 ${errors.password ? 'border-red-500' : 'border-slate-300 focus:ring-rose-200'}`} />
-                        {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password.message}</p>}
-                    </div>
-                    <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Assign Role</label>
-                        <select {...register("role")} className={`w-full px-3 py-2 bg-white text-slate-900 border rounded-md focus:outline-none focus:ring-2 ${errors.role ? 'border-red-500' : 'border-slate-300 focus:ring-rose-200'}`}>
-                            <option value="">Select Role</option>
-                            <option value="Moderator">Moderator</option>
-                            <option value="Admin">Admin</option>
-                        </select>
-                        {errors.role && <p className="text-red-500 text-xs mt-1">{errors.role.message}</p>}
-                    </div>
+                    <Input label="Full Name" placeholder="e.g. Jane Doe" error={errors.name?.message} {...register("name")} />
+                    <Input label="Email Address" type="email" placeholder="jane@tutorbd.com" error={errors.email?.message} {...register("email")} />
+                    <Input label="Temporary Password" type="password" placeholder="••••••••" error={errors.password?.message} {...register("password")} />
+                    <Select label="Assign Role" placeholder="Select Role" options={roleOptions} error={errors.role?.message} {...register("role")} />
+
                     <div className="md:col-span-2 pt-2">
                         <button type="submit" disabled={isSubmitting} className="bg-rose-600 text-white px-6 py-2 rounded-md font-medium hover:bg-rose-700 disabled:bg-rose-400 transition-colors">
                             {isSubmitting ? "Creating..." : "Create Staff Account"}
@@ -144,11 +131,6 @@ export default function StaffManagementPage() {
                             </td>
                         </tr>
                     ))}
-                    {safeStaffList.length === 0 && (
-                        <tr>
-                            <td colSpan={4} className="px-6 py-8 text-center text-slate-500">No staff members found.</td>
-                        </tr>
-                    )}
                     </tbody>
                 </table>
             </div>

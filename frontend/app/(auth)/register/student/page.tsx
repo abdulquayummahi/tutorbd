@@ -8,6 +8,10 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { studentRegistrationSchema, type StudentRegistrationFormValues } from "@/lib/validations";
 
+// Import our new reusable components!
+import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
+
 export default function StudentRegistrationPage() {
   const router = useRouter();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -28,6 +32,15 @@ export default function StudentRegistrationPage() {
     }
   };
 
+  // Define options for our reusable Select component
+  const gradeOptions = [
+    { value: "primary", label: "Primary (Class 1-5)" },
+    { value: "middle", label: "Middle School (Class 6-8)" },
+    { value: "ssc", label: "SSC / O-Levels" },
+    { value: "hsc", label: "HSC / A-Levels" },
+    { value: "university", label: "University" },
+  ];
+
   return (
       <div className="w-full max-w-md bg-white p-8 border border-slate-200 rounded-xl shadow-sm">
         <div className="mb-6 text-center">
@@ -41,91 +54,68 @@ export default function StudentRegistrationPage() {
             </div>
         )}
 
+        {/* Look how clean the form is now! */}
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">First Name</label>
-              <input
-                  type="text"
-                  placeholder="e.g. John"
-                  {...register("firstName")}
-                  className={`w-full px-3 py-2 bg-white text-slate-900 placeholder-slate-400 border rounded-md focus:outline-none focus:ring-2 ${errors.firstName ? "border-red-500" : "border-slate-300 focus:ring-blue-200"}`}
-              />
-              {errors.firstName && <p className="text-red-500 text-xs mt-1">{errors.firstName.message}</p>}
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Last Name</label>
-              <input
-                  type="text"
-                  placeholder="e.g. Doe"
-                  {...register("lastName")}
-                  className={`w-full px-3 py-2 bg-white text-slate-900 placeholder-slate-400 border rounded-md focus:outline-none focus:ring-2 ${errors.lastName ? "border-red-500" : "border-slate-300 focus:ring-blue-200"}`}
-              />
-              {errors.lastName && <p className="text-red-500 text-xs mt-1">{errors.lastName.message}</p>}
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Email</label>
-            <input
-                type="email"
-                placeholder="you@example.com"
-                {...register("email")}
-                className={`w-full px-3 py-2 bg-white text-slate-900 placeholder-slate-400 border rounded-md focus:outline-none focus:ring-2 ${errors.email ? "border-red-500" : "border-slate-300 focus:ring-blue-200"}`}
+            <Input
+                label="First Name"
+                placeholder="e.g. John"
+                error={errors.firstName?.message}
+                {...register("firstName")}
             />
-            {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email.message}</p>}
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Password</label>
-            <input
-                type="password"
-                placeholder="••••••••"
-                {...register("password")}
-                className={`w-full px-3 py-2 bg-white text-slate-900 placeholder-slate-400 border rounded-md focus:outline-none focus:ring-2 ${errors.password ? "border-red-500" : "border-slate-300 focus:ring-blue-200"}`}
+            <Input
+                label="Last Name"
+                placeholder="e.g. Doe"
+                error={errors.lastName?.message}
+                {...register("lastName")}
             />
-            {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password.message}</p>}
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Phone Number</label>
-            <input
-                type="tel"
-                placeholder="01XXXXXXXXX"
-                {...register("phone")}
-                className={`w-full px-3 py-2 bg-white text-slate-900 placeholder-slate-400 border rounded-md focus:outline-none focus:ring-2 ${errors.phone ? "border-red-500" : "border-slate-300 focus:ring-blue-200"}`}
-            />
-            {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone.message}</p>}
-          </div>
+          <Input
+              label="Email Address"
+              type="email"
+              placeholder="you@example.com"
+              error={errors.email?.message}
+              {...register("email")}
+          />
 
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Address</label>
-            <input
-                type="text"
-                placeholder="e.g. 123 Main St, Dhaka"
-                {...register("address")}
-                className={`w-full px-3 py-2 bg-white text-slate-900 placeholder-slate-400 border rounded-md focus:outline-none focus:ring-2 ${errors.address ? "border-red-500" : "border-slate-300 focus:ring-blue-200"}`}
-            />
-            {errors.address && <p className="text-red-500 text-xs mt-1">{errors.address.message}</p>}
-          </div>
+          <Input
+              label="Password"
+              type="password"
+              placeholder="••••••••"
+              error={errors.password?.message}
+              {...register("password")}
+          />
 
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Current Education Level</label>
-            <select
-                {...register("gradeLevel")}
-                className={`w-full px-3 py-2 bg-white text-slate-900 border rounded-md focus:outline-none focus:ring-2 ${errors.gradeLevel ? "border-red-500" : "border-slate-300 focus:ring-blue-200"}`}
-            >
-              <option value="" className="text-slate-500">Select Level</option>
-              <option value="primary" className="text-slate-900">Primary (Class 1-5)</option>
-              <option value="middle" className="text-slate-900">Middle School (Class 6-8)</option>
-              <option value="ssc" className="text-slate-900">SSC / O-Levels</option>
-              <option value="hsc" className="text-slate-900">HSC / A-Levels</option>
-              <option value="university" className="text-slate-900">University</option>
-            </select>
-            {errors.gradeLevel && <p className="text-red-500 text-xs mt-1">{errors.gradeLevel.message}</p>}
-          </div>
+          <Input
+              label="Phone Number"
+              type="tel"
+              placeholder="01XXXXXXXXX"
+              error={errors.phone?.message}
+              {...register("phone")}
+          />
 
-          <button type="submit" disabled={isSubmitting} className="w-full bg-blue-600 text-white font-medium py-2.5 px-4 rounded-md hover:bg-blue-700 transition-colors disabled:bg-blue-400 mt-4">
+          <Input
+              label="Address"
+              type="text"
+              placeholder="e.g. 123 Main St, Dhaka"
+              error={errors.address?.message}
+              {...register("address")}
+          />
+
+          <Select
+              label="Current Education Level"
+              placeholder="Select Level"
+              options={gradeOptions}
+              error={errors.gradeLevel?.message}
+              {...register("gradeLevel")}
+          />
+
+          <button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full bg-blue-600 text-white font-medium py-2.5 px-4 rounded-md hover:bg-blue-700 transition-colors disabled:bg-blue-400 mt-4"
+          >
             {isSubmitting ? "Registering..." : "Create Account"}
           </button>
         </form>

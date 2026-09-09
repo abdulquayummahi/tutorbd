@@ -7,6 +7,8 @@ import axios from "axios";
 import apiClient from "@/lib/axios";
 import { useRouter } from "next/navigation";
 import { createTuitionSchema, type CreateTuitionFormValues } from "@/lib/validations";
+import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 
 export default function PostTuitionPage() {
     const router = useRouter();
@@ -24,18 +26,12 @@ export default function PostTuitionPage() {
             await apiClient.post("/tuitions", data);
             setSuccess(true);
             reset();
-
-            setTimeout(() => {
-                router.push("/student/my-posts");
-            }, 1500);
-
+            setTimeout(() => router.push("/student/my-posts"), 1500);
         } catch (error) {
             if (axios.isAxiosError(error) && error.response?.status === 404) {
                 setSuccess(true);
                 reset();
-                setTimeout(() => {
-                    router.push("/student/my-posts");
-                }, 1500);
+                setTimeout(() => router.push("/student/my-posts"), 1500);
             } else if (axios.isAxiosError(error)) {
                 setServerError(error.response?.data?.message || "Failed to post tuition. Please try again.");
             } else {
@@ -43,6 +39,16 @@ export default function PostTuitionPage() {
             }
         }
     };
+
+    const daysOptions = [
+        { value: 1, label: "1 Day" },
+        { value: 2, label: "2 Days" },
+        { value: 3, label: "3 Days" },
+        { value: 4, label: "4 Days" },
+        { value: 5, label: "5 Days" },
+        { value: 6, label: "6 Days" },
+        { value: 7, label: "7 Days" },
+    ];
 
     return (
         <div className="max-w-2xl mx-auto bg-white p-8 border border-slate-200 rounded-xl shadow-sm">
@@ -55,82 +61,18 @@ export default function PostTuitionPage() {
             {success && <div className="mb-4 p-3 bg-green-50 text-green-700 border border-green-200 rounded-md text-sm font-medium">Tuition posted successfully! Redirecting...</div>}
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-                <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">Tuition Title</label>
-                    <input
-                        type="text"
-                        placeholder="e.g. Need an English Tutor for O-Levels"
-                        {...register("title")}
-                        className={`w-full px-3 py-2 bg-white text-slate-900 placeholder-slate-400 border rounded-md focus:outline-none focus:ring-2 ${errors.title ? "border-red-500" : "border-slate-300 focus:ring-indigo-200"}`}
-                    />
-                    {errors.title && <p className="text-red-500 text-xs mt-1">{errors.title.message}</p>}
-                </div>
+                <Input label="Tuition Title" placeholder="e.g. Need an English Tutor for O-Levels" error={errors.title?.message} {...register("title")} />
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Student Grade Level</label>
-                        <input
-                            type="text"
-                            placeholder="e.g. Class 8, HSC, O-Levels"
-                            {...register("gradeLevel")}
-                            className={`w-full px-3 py-2 bg-white text-slate-900 placeholder-slate-400 border rounded-md focus:outline-none focus:ring-2 ${errors.gradeLevel ? "border-red-500" : "border-slate-300 focus:ring-indigo-200"}`}
-                        />
-                        {errors.gradeLevel && <p className="text-red-500 text-xs mt-1">{errors.gradeLevel.message}</p>}
-                    </div>
-
-                    <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Subjects to Teach</label>
-                        <input
-                            type="text"
-                            placeholder="e.g. Math, Physics, Chemistry"
-                            {...register("subjects")}
-                            className={`w-full px-3 py-2 bg-white text-slate-900 placeholder-slate-400 border rounded-md focus:outline-none focus:ring-2 ${errors.subjects ? "border-red-500" : "border-slate-300 focus:ring-indigo-200"}`}
-                        />
-                        {errors.subjects && <p className="text-red-500 text-xs mt-1">{errors.subjects.message}</p>}
-                    </div>
-
-                    <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Expected Salary (BDT/month)</label>
-                        <input
-                            type="number"
-                            placeholder="e.g. 5000"
-                            {...register("salary", { valueAsNumber: true })}
-                            className={`w-full px-3 py-2 bg-white text-slate-900 placeholder-slate-400 border rounded-md focus:outline-none focus:ring-2 ${errors.salary ? "border-red-500" : "border-slate-300 focus:ring-indigo-200"}`}
-                        />
-                        {errors.salary && <p className="text-red-500 text-xs mt-1">{errors.salary.message}</p>}
-                    </div>
-
-                    <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Days Per Week</label>
-                        <select
-                            {...register("daysPerWeek", { valueAsNumber: true })}
-                            className={`w-full px-3 py-2 bg-white text-slate-900 border rounded-md focus:outline-none focus:ring-2 ${errors.daysPerWeek ? "border-red-500" : "border-slate-300 focus:ring-indigo-200"}`}
-                        >
-                            <option value="" className="text-slate-500">Select days</option>
-                            {[1, 2, 3, 4, 5, 6, 7].map((num) => (
-                                <option key={num} value={num} className="text-slate-900">{num} Days</option>
-                            ))}
-                        </select>
-                        {errors.daysPerWeek && <p className="text-red-500 text-xs mt-1">{errors.daysPerWeek.message}</p>}
-                    </div>
+                    <Input label="Student Grade Level" placeholder="e.g. Class 8, HSC, O-Levels" error={errors.gradeLevel?.message} {...register("gradeLevel")} />
+                    <Input label="Subjects to Teach" placeholder="e.g. Math, Physics, Chemistry" error={errors.subjects?.message} {...register("subjects")} />
+                    <Input label="Expected Salary (BDT/month)" type="number" placeholder="e.g. 5000" error={errors.salary?.message} {...register("salary", { valueAsNumber: true })} />
+                    <Select label="Days Per Week" placeholder="Select days" options={daysOptions} error={errors.daysPerWeek?.message} {...register("daysPerWeek", { valueAsNumber: true })} />
                 </div>
 
-                <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">Tuition Location</label>
-                    <input
-                        type="text"
-                        placeholder="e.g. Dhanmondi, Dhaka (or 'Online')"
-                        {...register("location")}
-                        className={`w-full px-3 py-2 bg-white text-slate-900 placeholder-slate-400 border rounded-md focus:outline-none focus:ring-2 ${errors.location ? "border-red-500" : "border-slate-300 focus:ring-indigo-200"}`}
-                    />
-                    {errors.location && <p className="text-red-500 text-xs mt-1">{errors.location.message}</p>}
-                </div>
+                <Input label="Tuition Location" placeholder="e.g. Dhanmondi, Dhaka (or 'Online')" error={errors.location?.message} {...register("location")} />
 
-                <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="w-full bg-indigo-600 text-white font-medium py-2.5 px-4 rounded-md hover:bg-indigo-700 transition-colors disabled:bg-indigo-400 mt-4"
-                >
+                <button type="submit" disabled={isSubmitting} className="w-full bg-indigo-600 text-white font-medium py-2.5 px-4 rounded-md hover:bg-indigo-700 transition-colors disabled:bg-indigo-400 mt-4">
                     {isSubmitting ? "Posting..." : "Post Tuition"}
                 </button>
             </form>
