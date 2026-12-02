@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-test/
+.next/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.idea/
+AGENTS.md
+*.log

@@ -14,7 +14,7 @@ export class Report {
   id: string;
 
   @Column()
-  targetType: string; // e.g., 'TUITIONPOST' or 'TUTORPROFILE'
+  targetType: string; // 'tuition' or 'tutor'
 
   @Column()
   targetId: string; // The UUID of the specific post or user
@@ -27,6 +27,9 @@ export class Report {
 
   @CreateDateColumn()
   createdAt: Date;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  resolvedAt: Date | null;
 
   // Rubric Req 5: Many-to-One Relationship (Many reports can be made by One user)
   @ManyToOne(() => User, (user) => user.reports, { onDelete: 'CASCADE' })

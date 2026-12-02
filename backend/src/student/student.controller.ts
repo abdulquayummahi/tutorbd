@@ -1,17 +1,12 @@
 // src/student/student.controller.ts
 import { Controller, Get, Patch, Body, UseGuards, Req } from '@nestjs/common';
-import { Request } from 'express';
+import type { RequestWithUser } from '../common/request-with-user';
 import { StudentService } from './student.service';
 import { UpdateStudentProfileDto } from './dto/student.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 
-interface RequestWithUser extends Request {
-  user: { id: string; email: string; role: string };
-}
-
-// Rubric Req 7: Secure Routes using Custom Guards
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles('student')
 @Controller('api/student')

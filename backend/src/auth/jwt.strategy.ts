@@ -1,29 +1,39 @@
-// src/auth/jwt.strategy.ts
-import { ExtractJwt, Strategy } from 'passport-jwt';
-import { PassportStrategy } from '@nestjs/passport';
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { PassportStrategy } from '@nestjs/passport';
+import { InjectRepository } from '@nestjs/typeorm';
+import type { Request } from 'express';
+import { ExtractJwt, Strategy } from 'passport-jwt';
+import { Repository } from 'typeorm';
+import { AUTH_COOKIE, jwtSecret } from '../config';
+import { User } from '../entities/user.entity';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-  constructor(configService: ConfigService) {
+  constructor(
+    config: ConfigService,
+    @InjectRepository(User) private userRepo: Repository<User>,
+  ) {
     super({
-      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      jwtFromRequest: ExtractJwt.fromExtractors([
+        (req: Request) =>
+          (req.cookies as Record<string, string> | undefined)?.[AUTH_COOKIE] ??
+          null,
+        ExtractJwt.fromAuthHeaderAsBearerToken(),
+      ]),
       ignoreExpiration: false,
-      // Reads the same secret key from your .env file
-      secretOrKey: configService.get<string>(
-        'JWT_SECRET',
-        'my_super_secret_academic_key',
-      ),
+      secretOrKey: jwtSecret(config),
     });
   }
 
-  // This method intercepts the decrypted JWT payload before it reaches the Controller
-  async validate(payload: any) {
-    return {
-      id: payload.sub,
-      email: payload.email,
-      role: payload.role, // CRITICAL: This ensures req.user.role is populated!
-    };
+  // Reads the database each time, so a suspended or deleted user
+  // loses access at once instead of when the token expires.
+  async validate(payload: { sub: string }) {
+    const user = await this.userRepo.findOne({
+      where: { id: payload.sub },
+      loadEagerRelations: false,
+    });
+    if (!user || user.status !== 'Active') throw new UnauthorizedException();
+    return { id: user.id, email: user.email, role: user.role };
   }
 }

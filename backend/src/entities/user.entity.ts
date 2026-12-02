@@ -12,7 +12,6 @@ import { StudentProfile } from './student-profile.entity';
 import { TutorProfile } from './tutor-profile.entity';
 import { AdminProfile } from './admin-profile.entity';
 
-// THE FIX: Import the Report entity here!
 import { Report } from './report.entity';
 
 @Entity('users')
@@ -23,7 +22,8 @@ export class User {
   @Column({ unique: true })
   email: string;
 
-  @Column()
+  // Never loaded unless a query asks for it by name.
+  @Column({ select: false })
   passwordHash: string;
 
   @Column({ type: 'varchar', default: 'student' })
@@ -32,7 +32,7 @@ export class User {
   @Column({ type: 'varchar', default: 'Active' })
   status: string;
 
-  @Column({ nullable: true })
+  @Column({ type: 'varchar', nullable: true, unique: true })
   phone: string;
 
   @Column({ nullable: true })
@@ -64,7 +64,15 @@ export class User {
   @OneToMany(() => Application, (application) => application.tutor)
   applications: Application[];
 
-  // This will now compile perfectly!
   @OneToMany(() => Report, (report) => report.reporter)
   reports: Report[];
+}
+
+export function displayName(user: User): string {
+  if (user.studentProfile) {
+    return `${user.studentProfile.firstName} ${user.studentProfile.lastName}`;
+  }
+  return (
+    user.tutorProfile?.fullName ?? user.adminProfile?.fullName ?? 'Unknown'
+  );
 }

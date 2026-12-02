@@ -1,134 +1,112 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import axios from "axios";
-import apiClient from "@/lib/axios";
 import Link from "next/link";
+import apiClient from "@/lib/axios";
+import { useApi } from "@/hooks/useApi";
+import { useAction } from "@/hooks/useAction";
+import { Alert, Badge, Empty, Spinner, formatDate, taka } from "@/components/ui/Feedback";
 
-interface MyTuitionPost {
-    id: number;
+interface Applicant {
+    id: string;
+    status: string;
+    tutorId: string;
+    tutorName: string;
+    education: string;
+    verified: boolean;
+    phone?: string;
+    email?: string;
+}
+
+interface Post {
+    id: string;
     title: string;
     subjects: string;
     salary: number;
-    status: "Pending" | "Active" | "Fulfilled";
-    postedAt: string;
+    status: string;
+    createdAt: string;
+    applications: Applicant[];
 }
 
 export default function MyPostsPage() {
-    const [posts, setPosts] = useState<MyTuitionPost[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+    const { data: posts, error, reload } = useApi<Post[]>("/student/posts");
+    const action = useAction();
 
-    useEffect(() => {
-        const fetchMyPosts = async () => {
-            try {
-                setIsLoading(true);
-                const response = await apiClient.get("/student/tuitions");
-                setPosts(response.data);
-            } catch (error) {
-                if (axios.isAxiosError(error) && error.response?.status === 404) {
-                    // Graceful mock fallback
-                    setPosts([
-                        {
-                            id: 1,
-                            title: "Looking for an O-Level Math Tutor",
-                            subjects: "Mathematics D",
-                            salary: 6000,
-                            status: "Active",
-                            postedAt: "2 days ago",
-                        },
-                        {
-                            id: 2,
-                            title: "Need Physics Tutor for HSC",
-                            subjects: "Physics 1st & 2nd Paper",
-                            salary: 8000,
-                            status: "Pending",
-                            postedAt: "Just now",
-                        }
-                    ]);
-                } else {
-                    setError("Failed to load your posts.");
-                    console.error("Fetch posts error:", error);
-                }
-            } finally {
-                setIsLoading(false);
-            }
-        };
+    const answer = (appId: string, status: "accepted" | "rejected") =>
+        action.run(appId, async () => {
+            await apiClient.patch(`/tuitions/applications/${appId}/status`, { status });
+            reload();
+        });
 
-        fetchMyPosts();
-    }, []);
-
-    if (isLoading) {
-        return (
-            <div className="flex items-center justify-center h-64">
-                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-indigo-600"></div>
-            </div>
+    const remove = (post: Post) => {
+        if (!confirm(`Delete "${post.title}"? Its applications are deleted too.`)) return;
+        action.run(
+            post.id,
+            async () => {
+                await apiClient.delete(`/tuitions/${post.id}`);
+                reload();
+            },
+            "Post deleted."
         );
-    }
+    };
 
+    if (error) return <Alert error={error} />;
+    if (!posts) return <Spinner />;
     return (
         <div className="space-y-6">
             <div className="flex justify-between items-center border-b border-slate-200 pb-4">
-                <div>
-                    <h2 className="text-2xl font-bold text-slate-900">My Tuition Posts</h2>
-                    <p className="text-sm text-slate-500 mt-1">Manage the tuitions you have posted.</p>
-                </div>
-                <Link
-                    href="/student/post-tuition"
-                    className="bg-indigo-600 text-white px-4 py-2 rounded-md font-medium hover:bg-indigo-700 transition-colors"
-                >
+                <h2 className="text-2xl font-bold text-slate-900">My Tuition Posts</h2>
+                <Link href="/student/post-tuition" className="bg-indigo-600 text-white px-4 py-2 rounded-md font-medium hover:bg-indigo-700">
                     + Post New
                 </Link>
             </div>
+            <Alert error={action.error} success={action.success} />
+            {posts.length === 0 && <Empty>You have not posted any tuitions yet.</Empty>}
 
-            {error && (
-                <div className="p-4 bg-red-50 text-red-700 border border-red-200 rounded-md">
-                    {error}
-                </div>
-            )}
-
-            {posts.length === 0 ? (
-                <div className="bg-white p-10 rounded-xl border border-slate-200 text-center shadow-sm">
-                    <p className="text-slate-500 mb-4">You haven't posted any tuitions yet.</p>
-                    <Link href="/student/post-tuition" className="text-indigo-600 font-medium hover:underline">
-                        Create your first post
-                    </Link>
-                </div>
-            ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {posts.map((post) => (
-                        <div key={post.id} className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
-                            <div>
-                                <div className="flex justify-between items-start mb-2">
-                                    <h3 className="text-lg font-bold text-slate-900">{post.title}</h3>
-                                    <span className={`px-2 py-1 text-xs font-bold rounded-full ${
-                                        post.status === 'Active' ? 'bg-green-100 text-green-700' :
-                                            post.status === 'Pending' ? 'bg-amber-100 text-amber-700' :
-                                                'bg-slate-100 text-slate-700'
-                                    }`}>
-                                        {post.status}
-                                    </span>
-                                </div>
-                                <p className="text-sm text-slate-500 mb-4">Posted: {post.postedAt}</p>
-
-                                <div className="space-y-2 text-sm mb-6">
-                                    <div className="flex justify-between border-b border-slate-100 pb-2">
-                                        <span className="text-slate-500">Subjects</span>
-                                        <span className="font-medium text-slate-800">{post.subjects}</span>
-                                    </div>
-                                    <div className="flex justify-between border-b border-slate-100 pb-2">
-                                        <span className="text-slate-500">Salary</span>
-                                        <span className="font-medium text-slate-800">৳ {post.salary}/month</span>
-                                    </div>
-                                </div>
-                            </div>
-                            <button className="w-full bg-slate-100 text-slate-700 font-medium py-2 rounded-md hover:bg-slate-200 transition-colors">
-                                View Details
-                            </button>
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 items-start">
+                {posts.map((post) => (
+                    <div key={post.id} className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+                        <div className="flex justify-between gap-4">
+                            <h3 className="text-lg font-bold text-slate-900">{post.title}</h3>
+                            <Badge status={post.status} />
                         </div>
-                    ))}
-                </div>
-            )}
+                        <p className="text-sm text-slate-500">
+                            {post.subjects} · {taka(post.salary)}/month · {formatDate(post.createdAt)}
+                        </p>
+
+                        <div>
+                            <h4 className="text-sm font-bold text-slate-700 mb-2">Applicants ({post.applications.length})</h4>
+                            {post.applications.map((a) => (
+                                <div key={a.id} className="border-t border-slate-100 py-3 flex flex-wrap justify-between items-center gap-3 text-sm">
+                                    <div>
+                                        <Link href={`/tutors/${a.tutorId}`} className="font-medium text-indigo-600 hover:underline">{a.tutorName}</Link>
+                                        {a.verified && <span className="ml-2 text-xs font-bold text-blue-700">Verified</span>}
+                                        <p className="text-slate-500">{a.education}</p>
+                                        {a.phone && <p className="text-slate-700">{a.phone} · {a.email}</p>}
+                                    </div>
+                                    {a.status === "pending" && post.status === "approved" ? (
+                                        <div className="space-x-2">
+                                            <button onClick={() => answer(a.id, "accepted")} disabled={action.busy !== null} className="bg-emerald-600 text-white px-3 py-1.5 rounded font-medium hover:bg-emerald-700">
+                                                Hire
+                                            </button>
+                                            <button onClick={() => answer(a.id, "rejected")} disabled={action.busy !== null} className="bg-slate-200 px-3 py-1.5 rounded font-medium hover:bg-slate-300">
+                                                Reject
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <Badge status={a.status} />
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+
+                        {!["fulfilled", "removed"].includes(post.status) && (
+                            <button onClick={() => remove(post)} disabled={action.busy !== null} className="text-sm text-rose-600 hover:underline">
+                                Delete post
+                            </button>
+                        )}
+                    </div>
+                ))}
+            </div>
         </div>
     );
 }

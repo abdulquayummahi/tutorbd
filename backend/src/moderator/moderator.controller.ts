@@ -10,7 +10,11 @@ import {
   ParseUUIDPipe,
 } from '@nestjs/common';
 import { ModeratorService } from './moderator.service';
-import { UpdateStatusDto } from './dto/moderator.dto';
+import {
+  QualificationStatusDto,
+  ResolveReportDto,
+  TuitionStatusDto,
+} from './dto/moderator.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -35,7 +39,7 @@ export class ModeratorController {
   @Patch('tuitions/:id/status')
   updateTuitionStatus(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateStatusDto,
+    @Body() dto: TuitionStatusDto,
   ) {
     return this.moderatorService.updateTuitionStatus(id, dto.status);
   }
@@ -48,7 +52,7 @@ export class ModeratorController {
   @Patch('qualifications/:id/status')
   updateQualificationStatus(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateStatusDto,
+    @Body() dto: QualificationStatusDto,
   ) {
     return this.moderatorService.updateQualificationStatus(id, dto.status);
   }
@@ -58,12 +62,12 @@ export class ModeratorController {
     return this.moderatorService.getOpenReports();
   }
 
-  @Patch('reports/:id/status')
-  updateReportStatus(
+  @Patch('reports/:id/resolve')
+  resolveReport(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateStatusDto,
+    @Body() dto: ResolveReportDto,
   ) {
-    return this.moderatorService.updateReportStatus(id, dto.status);
+    return this.moderatorService.resolveReport(id, dto.action);
   }
 
   @Delete('reports/:id')

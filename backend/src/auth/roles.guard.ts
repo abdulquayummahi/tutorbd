@@ -3,7 +3,7 @@ import {
   Injectable,
   CanActivate,
   ExecutionContext,
-  UnauthorizedException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ROLES_KEY } from './roles.decorator';
@@ -28,7 +28,7 @@ export class RolesGuard implements CanActivate {
 
     // 3. Verify identity and role
     if (!user || !requiredRoles.includes(user.role)) {
-      throw new UnauthorizedException(
+      throw new ForbiddenException(
         'Access Denied: You do not have the required permissions.',
       );
     }

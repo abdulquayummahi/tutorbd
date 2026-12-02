@@ -1,12 +1,13 @@
-// src/tutor/dto/tutor.dto.ts
-import { IsString, IsOptional } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, Matches } from 'class-validator';
+import { Phone, PHONE, Trim } from '../../common/transforms';
 
-// Rubric Req 4: DTO Validation
-// All fields are optional so the tutor can update just one field at a time (PATCH method)
 export class UpdateTutorProfileDto {
-  @IsOptional() @IsString() fullName?: string;
-  @IsOptional() @IsString() highestEducation?: string;
-  @IsOptional() @IsString() preferredSubjects?: string;
-  @IsOptional() @IsString() phone?: string;
-  @IsOptional() @IsString() address?: string;
+  @IsOptional() @Trim() @IsString() @IsNotEmpty() fullName?: string;
+  @IsOptional() @Trim() @IsString() @IsNotEmpty() highestEducation?: string;
+  @IsOptional() @Trim() @IsString() @IsNotEmpty() preferredSubjects?: string;
+  @IsOptional()
+  @Phone()
+  @Matches(PHONE, { message: 'Invalid Bangladeshi phone number' })
+  phone?: string;
+  @IsOptional() @Trim() @IsString() @IsNotEmpty() address?: string;
 }

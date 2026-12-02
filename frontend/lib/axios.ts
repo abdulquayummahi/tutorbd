@@ -1,26 +1,30 @@
-import axios from 'axios';
+import axios from "axios";
 
 const apiClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL,
-  withCredentials: true,
-  headers: {
-    'Content-Type': 'application/json',
-    Accept: 'application/json',
-  },
+    baseURL: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api",
+    // Sends the login cookie with every request.
+    withCredentials: true,
 });
 
-// Add a response interceptor
 apiClient.interceptors.response.use(
     (response) => response,
     (error) => {
-      // If the backend says the user is unauthorized, redirect to login
-      if (error.response && error.response.status === 401) {
-        if (typeof window !== 'undefined') {
-          window.location.href = '/login?session_expired=true';
+        // A wrong password also answers 401, so leave the login form alone.
+        const isLogin = error.config?.url === "/auth/login";
+        if (error.response?.status === 401 && !isLogin && typeof window !== "undefined") {
+            window.location.href = "/login?session_expired=true";
         }
-      }
-      return Promise.reject(error);
+        return Promise.reject(error);
     }
 );
+
+export function errorMessage(error: unknown): string {
+    if (axios.isAxiosError(error)) {
+        if (!error.response) return "Cannot reach the server. Is the backend running?";
+        const message = error.response.data?.message;
+        if (typeof message === "string") return message;
+    }
+    return "Something went wrong. Please try again.";
+}
 
 export default apiClient;

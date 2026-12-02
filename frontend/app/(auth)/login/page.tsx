@@ -1,18 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import apiClient from "@/lib/axios";
+import apiClient, { errorMessage } from "@/lib/axios";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { loginSchema, type LoginFormValues } from "@/lib/validations";
 import { Input } from "@/components/ui/Input";
 
-export default function UnifiedLoginPage() {
+function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isNewlyRegistered = searchParams.get("registered");
+  const isExpired = searchParams.get("session_expired");
   const [serverError, setServerError] = useState<string | null>(null);
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<LoginFormValues>({
@@ -39,8 +40,8 @@ export default function UnifiedLoginPage() {
           setServerError("Authentication successful, but user role is missing.");
         }
       }
-    } catch (error: any) {
-      setServerError(error.response?.data?.message || "Invalid credentials. Please try again.");
+    } catch (error) {
+      setServerError(errorMessage(error));
     }
   };
 
@@ -54,6 +55,12 @@ export default function UnifiedLoginPage() {
         {isNewlyRegistered && (
             <div className="mb-4 p-3 bg-green-50 text-green-700 border border-green-200 rounded-md text-sm text-center font-medium">
               Registration successful! Please log in.
+            </div>
+        )}
+
+        {isExpired && !serverError && (
+            <div className="mb-4 p-3 bg-amber-50 text-amber-800 border border-amber-200 rounded-md text-sm text-center">
+              Please log in to continue.
             </div>
         )}
 
@@ -76,7 +83,6 @@ export default function UnifiedLoginPage() {
               type="password"
               placeholder="••••••••"
               error={errors.password?.message}
-              labelRight={<Link href="#" className="text-xs text-blue-600 hover:underline">Forgot password?</Link>}
               {...register("password")}
           />
 
@@ -90,7 +96,7 @@ export default function UnifiedLoginPage() {
         </form>
 
         <div className="mt-6 border-t border-slate-100 pt-4 text-center text-sm flex flex-col space-y-2">
-          <span className="text-slate-600">Don't have an account?</span>
+          <span className="text-slate-600">Don&apos;t have an account?</span>
           <div className="flex justify-center space-x-4">
             <Link href="/register/student" className="text-blue-600 font-medium hover:underline">Register as Student</Link>
             <span className="text-slate-300">|</span>
@@ -98,5 +104,14 @@ export default function UnifiedLoginPage() {
           </div>
         </div>
       </div>
+  );
+}
+
+// Next.js needs Suspense around anything that reads the URL.
+export default function UnifiedLoginPage() {
+  return (
+      <Suspense>
+        <LoginForm />
+      </Suspense>
   );
 }

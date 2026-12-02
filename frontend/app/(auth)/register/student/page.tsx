@@ -3,12 +3,11 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import apiClient from "@/lib/axios";
+import apiClient, { errorMessage } from "@/lib/axios";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { studentRegistrationSchema, type StudentRegistrationFormValues } from "@/lib/validations";
 
-// Import our new reusable components!
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 
@@ -27,18 +26,18 @@ export default function StudentRegistrationPage() {
       if (response.status === 201 || response.status === 200) {
         router.push("/login?registered=true");
       }
-    } catch (error: any) {
-      setServerError(error.response?.data?.message || "Registration failed. Please try again later.");
+    } catch (error) {
+      setServerError(errorMessage(error));
     }
   };
 
   // Define options for our reusable Select component
   const gradeOptions = [
-    { value: "primary", label: "Primary (Class 1-5)" },
-    { value: "middle", label: "Middle School (Class 6-8)" },
-    { value: "ssc", label: "SSC / O-Levels" },
-    { value: "hsc", label: "HSC / A-Levels" },
-    { value: "university", label: "University" },
+    { value: "Primary (Class 1-5)", label: "Primary (Class 1-5)" },
+    { value: "Middle School (Class 6-8)", label: "Middle School (Class 6-8)" },
+    { value: "SSC / O-Levels", label: "SSC / O-Levels" },
+    { value: "HSC / A-Levels", label: "HSC / A-Levels" },
+    { value: "University", label: "University" },
   ];
 
   return (
@@ -54,8 +53,7 @@ export default function StudentRegistrationPage() {
             </div>
         )}
 
-        {/* Look how clean the form is now! */}
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
                 label="First Name"
@@ -104,6 +102,7 @@ export default function StudentRegistrationPage() {
           />
 
           <Select
+              defaultValue=""
               label="Current Education Level"
               placeholder="Select Level"
               options={gradeOptions}

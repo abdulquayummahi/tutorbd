@@ -1,64 +1,89 @@
-// src/auth/auth.service.ts
-import { Injectable, ConflictException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { User } from '../entities/user.entity';
 import * as bcrypt from 'bcrypt';
-import { RegisterTutorDto, RegisterStudentDto } from './dto/auth.dto';
+import { DeepPartial, Repository } from 'typeorm';
+import { displayName, User } from '../entities/user.entity';
+import { SettingsService } from '../settings/settings.service';
+import { LoginDto, RegisterStudentDto, RegisterTutorDto } from './dto/auth.dto';
 
 @Injectable()
 export class AuthService {
-  constructor(@InjectRepository(User) private userRepo: Repository<User>) {}
+  constructor(
+    @InjectRepository(User) private userRepo: Repository<User>,
+    private jwtService: JwtService,
+    private settings: SettingsService,
+  ) {}
 
-  async registerStudent(dto: RegisterStudentDto) {
-    const existingUser = await this.userRepo.findOne({
-      where: { email: dto.email },
-    });
-    if (existingUser) throw new ConflictException('Email already in use');
-
-    const salt = await bcrypt.genSalt(10);
-    const passwordHash = await bcrypt.hash(dto.password, salt);
-
-    // Enterprise Creation: Map data to the base table AND the related profile table
-    const user = this.userRepo.create({
-      email: dto.email,
-      passwordHash,
+  registerStudent(dto: RegisterStudentDto) {
+    const { firstName, lastName, gradeLevel } = dto;
+    return this.register(dto, {
       role: 'student',
-      phone: dto.phone,
-      address: dto.address,
-      studentProfile: {
-        firstName: dto.firstName,
-        lastName: dto.lastName,
-        gradeLevel: dto.gradeLevel,
-      },
+      studentProfile: { firstName, lastName, gradeLevel },
     });
-
-    // Cascading save: Saves the User, generates the User ID, and uses it as the Foreign Key for StudentProfile automatically!
-    return await this.userRepo.save(user);
   }
 
-  async registerTutor(dto: RegisterTutorDto) {
-    const existingUser = await this.userRepo.findOne({
-      where: { email: dto.email },
-    });
-    if (existingUser) throw new ConflictException('Email already in use');
-
-    const salt = await bcrypt.genSalt(10);
-    const passwordHash = await bcrypt.hash(dto.password, salt);
-
-    const user = this.userRepo.create({
-      email: dto.email,
-      passwordHash,
+  registerTutor(dto: RegisterTutorDto) {
+    const { fullName, highestEducation, preferredSubjects } = dto;
+    return this.register(dto, {
       role: 'tutor',
-      phone: dto.phone,
-      address: dto.address,
-      tutorProfile: {
-        fullName: dto.fullName,
-        highestEducation: dto.highestEducation,
-        preferredSubjects: dto.preferredSubjects,
-      },
+      tutorProfile: { fullName, highestEducation, preferredSubjects },
     });
+  }
 
-    return await this.userRepo.save(user);
+  private async register(
+    dto: RegisterStudentDto | RegisterTutorDto,
+    rest: DeepPartial<User>,
+  ) {
+    const { email, phone, address, password } = dto;
+    if (await this.userRepo.existsBy([{ email }, { phone }])) {
+      throw new ConflictException('Email or phone number already in use');
+    }
+    const passwordHash = await bcrypt.hash(password, 10);
+    const user = await this.userRepo.save(
+      this.userRepo.create({ email, phone, address, passwordHash, ...rest }),
+    );
+    return { id: user.id, email: user.email, role: user.role };
+  }
+
+  async login(dto: LoginDto) {
+    const user = await this.userRepo.findOne({
+      where: dto.email ? { email: dto.email } : { phone: dto.phone },
+    });
+    // passwordHash is hidden by default, so ask for it here only.
+    const secret =
+      user &&
+      (await this.userRepo.findOne({
+        where: { id: user.id },
+        select: { id: true, passwordHash: true },
+        loadEagerRelations: false,
+      }));
+    if (
+      !user ||
+      !secret ||
+      !(await bcrypt.compare(dto.password, secret.passwordHash))
+    ) {
+      throw new UnauthorizedException('Wrong email, phone or password');
+    }
+    if (user.status !== 'Active') {
+      throw new ForbiddenException('This account is suspended');
+    }
+    if (user.role !== 'admin' && (await this.settings.get()).maintenanceMode) {
+      throw new ForbiddenException('TutorBD is under maintenance');
+    }
+    return {
+      token: this.jwtService.sign({ sub: user.id }),
+      user: {
+        id: user.id,
+        email: user.email,
+        role: user.role,
+        name: displayName(user),
+      },
+    };
   }
 }

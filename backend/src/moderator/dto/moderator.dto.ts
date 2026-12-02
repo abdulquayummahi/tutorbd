@@ -1,8 +1,13 @@
-// src/moderator/dto/moderator.dto.ts
-import { IsString, IsEnum, IsNotEmpty } from 'class-validator';
+import { IsIn } from 'class-validator';
 
-export class UpdateStatusDto {
-  @IsString()
-  @IsNotEmpty()
-  status: string;
+export class TuitionStatusDto {
+  @IsIn(['approved', 'rejected']) status: string;
+}
+
+export class QualificationStatusDto {
+  @IsIn(['verified', 'rejected']) status: string;
+}
+
+export class ResolveReportDto {
+  @IsIn(['dismiss', 'suspend']) action: string;
 }

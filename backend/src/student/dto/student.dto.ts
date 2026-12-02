@@ -1,11 +1,12 @@
-// src/student/dto/student.dto.ts
-import { IsString, IsOptional, MinLength } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, Matches } from 'class-validator';
+import { Phone, PHONE, Trim } from '../../common/transforms';
 
-// Rubric Req 4: DTO Validation.
-// We use @IsOptional() because a user might only update one field at a time.
 export class UpdateStudentProfileDto {
-  @IsOptional() @IsString() firstName?: string;
-  @IsOptional() @IsString() lastName?: string;
-  @IsOptional() @IsString() phone?: string;
-  @IsOptional() @IsString() address?: string;
+  @IsOptional() @Trim() @IsString() @IsNotEmpty() firstName?: string;
+  @IsOptional() @Trim() @IsString() @IsNotEmpty() lastName?: string;
+  @IsOptional()
+  @Phone()
+  @Matches(PHONE, { message: 'Invalid Bangladeshi phone number' })
+  phone?: string;
+  @IsOptional() @Trim() @IsString() @IsNotEmpty() address?: string;
 }

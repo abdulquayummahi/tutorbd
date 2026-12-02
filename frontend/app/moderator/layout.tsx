@@ -1,4 +1,6 @@
 import { ReactNode } from "react";
+import LogoutButton from "@/components/LogoutButton";
+import RoleGuard from "@/components/RoleGuard";
 import ModeratorSidebar from "@/components/ModeratorSidebar";
 
 export const metadata = {
@@ -15,14 +17,12 @@ export default function ModeratorLayout({ children }: { children: ReactNode }) {
                     <h1 className="text-lg font-semibold text-slate-800">Moderation Center</h1>
                     <div className="flex items-center space-x-4">
                         <span className="text-sm font-medium text-slate-500 bg-slate-100 px-3 py-1 rounded-full">Platform Mod</span>
-                        <button className="text-sm font-medium text-red-600 hover:text-red-800 transition-colors">
-                            Log Out
-                        </button>
+                        <LogoutButton />
                     </div>
                 </header>
 
                 <main className="flex-1 p-6 md:p-8 overflow-y-auto text-slate-900">
-                    {children}
+                    <RoleGuard roles={["moderator", "admin"]}>{children}</RoleGuard>
                 </main>
             </div>
         </div>

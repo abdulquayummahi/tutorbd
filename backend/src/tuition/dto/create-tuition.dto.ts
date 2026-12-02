@@ -1,17 +1,15 @@
-// src/tuition/dto/create-tuition.dto.ts
-import { IsString, IsNotEmpty, IsNumber, Min } from 'class-validator';
-import { Type } from 'class-transformer';
+import { IsIn, IsInt, IsNotEmpty, IsString, Max, Min } from 'class-validator';
+import { Trim } from '../../common/transforms';
 
 export class CreateTuitionDto {
-  @IsString() @IsNotEmpty() title: string;
-  @IsString() @IsNotEmpty() gradeLevel: string;
-  @IsString() @IsNotEmpty() subjects: string;
-  @IsString() @IsNotEmpty() daysPerWeek: string;
-  @IsString() @IsNotEmpty() location: string;
+  @Trim() @IsString() @IsNotEmpty() title: string;
+  @Trim() @IsString() @IsNotEmpty() gradeLevel: string;
+  @Trim() @IsString() @IsNotEmpty() subjects: string;
+  @IsInt() @Min(1) @Max(7) daysPerWeek: number;
+  @Trim() @IsString() @IsNotEmpty() location: string;
+  @IsInt() @Min(500) @Max(1000000) salary: number;
+}
 
-  // THE FIX: Parses the string from the frontend into a JavaScript Number!
-  @Type(() => Number)
-  @IsNumber()
-  @Min(500)
-  salary: number;
+export class UpdateApplicationDto {
+  @IsIn(['accepted', 'rejected']) status: string;
 }

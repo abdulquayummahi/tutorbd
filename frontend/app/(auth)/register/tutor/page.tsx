@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import apiClient from "@/lib/axios";
+import apiClient, { errorMessage } from "@/lib/axios";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { tutorRegistrationSchema, type TutorRegistrationFormValues } from "@/lib/validations";
@@ -25,8 +25,8 @@ export default function TutorRegistrationPage() {
       if (response.status === 201 || response.status === 200) {
         router.push("/login?registered=true");
       }
-    } catch (error: any) {
-      setServerError(error.response?.data?.message || "Registration failed. Please check your details.");
+    } catch (error) {
+      setServerError(errorMessage(error));
     }
   };
 
@@ -55,7 +55,7 @@ export default function TutorRegistrationPage() {
             <Input label="Full Name" placeholder="e.g. Rakib Hasan" error={errors.fullName?.message} {...register("fullName")} />
             <Input label="Email Address" type="email" placeholder="rakib@example.com" error={errors.email?.message} {...register("email")} />
             <Input label="Phone Number" type="tel" placeholder="01XXXXXXXXX" error={errors.phone?.message} {...register("phone")} />
-            <Select label="Highest Education" placeholder="Select Qualification" options={educationOptions} error={errors.highestEducation?.message} {...register("highestEducation")} />
+            <Select defaultValue="" label="Highest Education" placeholder="Select Qualification" options={educationOptions} error={errors.highestEducation?.message} {...register("highestEducation")} />
           </div>
 
           <Input label="Preferred Subjects to Teach" placeholder="e.g. Mathematics, Physics, English" error={errors.preferredSubjects?.message} {...register("preferredSubjects")} />

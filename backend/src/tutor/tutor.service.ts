@@ -1,9 +1,12 @@
-// src/tutor/tutor.service.ts
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { User } from '../entities/user.entity';
+import { Not, Repository } from 'typeorm';
 import { Application } from '../entities/application.entity';
+import { displayName, User } from '../entities/user.entity';
 import { UpdateTutorProfileDto } from './dto/tutor.dto';
 
 @Injectable()
@@ -13,71 +16,110 @@ export class TutorService {
     @InjectRepository(Application) private appRepo: Repository<Application>,
   ) {}
 
-  // 1. Dashboard Aggregation (Stats & Earnings)
   async getDashboardStats(tutorId: string) {
-    // Count pending applications
     const pendingApplications = await this.appRepo.count({
       where: { tutor: { id: tutorId }, status: 'pending' },
     });
-
-    // Fetch all accepted applications to calculate active jobs and total earnings
-    const acceptedApps = await this.appRepo.find({
+    const accepted = await this.appRepo.find({
       where: { tutor: { id: tutorId }, status: 'accepted' },
-      relations: { tuition: true }, // Joins the tuition table to access the salary
+      relations: { tuition: true },
     });
-
-    const activeTuitions = acceptedApps.length;
-
-    // Reduces the array of accepted tuitions into a single sum for Total Earnings
-    const totalEarnings = acceptedApps.reduce((sum, app) => {
-      return sum + Number(app.tuition.salary);
-    }, 0);
-
-    return { activeTuitions, pendingApplications, totalEarnings };
+    return {
+      activeTuitions: accepted.length,
+      pendingApplications,
+      monthlyEarnings: accepted.reduce((sum, a) => sum + a.tuition.salary, 0),
+    };
   }
 
-  // 2. Fetch "My Tuitions" (Accepted Jobs with Student Details)
+  async getApplications(tutorId: string) {
+    const list = await this.appRepo.find({
+      where: { tutor: { id: tutorId } },
+      relations: { tuition: true },
+      order: { createdAt: 'DESC' },
+    });
+    return list.map((a) => ({
+      id: a.id,
+      title: a.tuition.title,
+      status: a.status,
+      createdAt: a.createdAt,
+    }));
+  }
+
+  // Hired tutors may see how to contact the student.
   async getMyTuitions(tutorId: string) {
-    return await this.appRepo.find({
+    const list = await this.appRepo.find({
       where: { tutor: { id: tutorId }, status: 'accepted' },
-      // Deep Relational JOIN: Application -> Tuition -> Student Base -> Student Profile
-      relations: {
-        tuition: {
-          student: {
-            studentProfile: true,
-          },
-        },
-      },
-      order: { id: 'DESC' },
+      relations: { tuition: { student: { studentProfile: true } } },
+      order: { createdAt: 'DESC' },
     });
+    return list.map(({ id, tuition }) => ({
+      id,
+      title: tuition.title,
+      gradeLevel: tuition.gradeLevel,
+      subjects: tuition.subjects,
+      salary: tuition.salary,
+      location: tuition.location,
+      daysPerWeek: tuition.daysPerWeek,
+      studentName: displayName(tuition.student),
+      studentPhone: tuition.student.phone,
+    }));
   }
 
-  // 3. Fetch Personal Profile
   async getProfile(tutorId: string) {
-    const user = await this.userRepo.findOne({ where: { id: tutorId } });
-    if (!user) throw new NotFoundException('Tutor not found');
-    return user;
+    const { tutorProfile, email, phone, address } =
+      await this.findTutor(tutorId);
+    return {
+      fullName: tutorProfile.fullName,
+      highestEducation: tutorProfile.highestEducation,
+      preferredSubjects: tutorProfile.preferredSubjects,
+      verificationStatus: tutorProfile.verificationStatus,
+      email,
+      phone,
+      address,
+    };
   }
 
-  // 4. Update Profile (Cascading Relational Update)
-  async updateProfile(tutorId: string, dto: UpdateTutorProfileDto) {
-    const user = await this.userRepo.findOne({ where: { id: tutorId } });
-    if (!user) throw new NotFoundException('Tutor not found');
+  async getPublicProfile(tutorId: string) {
+    const user = await this.findTutor(tutorId);
+    if (user.status !== 'Active')
+      throw new NotFoundException('Tutor not found');
+    const p = user.tutorProfile;
+    return {
+      id: user.id,
+      fullName: p.fullName,
+      highestEducation: p.highestEducation,
+      preferredSubjects: p.preferredSubjects,
+      isVerified: p.verificationStatus === 'verified',
+    };
+  }
 
-    // Update Base Table fields
+  async updateProfile(tutorId: string, dto: UpdateTutorProfileDto) {
+    const user = await this.findTutor(tutorId);
+    const p = user.tutorProfile;
+    if (
+      dto.phone &&
+      (await this.userRepo.existsBy({ phone: dto.phone, id: Not(tutorId) }))
+    ) {
+      throw new ConflictException('Phone number already in use');
+    }
+    const name = dto.fullName ?? p.fullName;
+    const education = dto.highestEducation ?? p.highestEducation;
+    // A verified tutor who changes these must be checked again.
+    if (name !== p.fullName || education !== p.highestEducation) {
+      p.verificationStatus = 'pending';
+    }
+    p.fullName = name;
+    p.highestEducation = education;
+    if (dto.preferredSubjects) p.preferredSubjects = dto.preferredSubjects;
     if (dto.phone) user.phone = dto.phone;
     if (dto.address) user.address = dto.address;
+    await this.userRepo.save(user);
+    return this.getProfile(tutorId);
+  }
 
-    // Update Normalized Profile Table fields safely
-    if (user.tutorProfile) {
-      if (dto.fullName) user.tutorProfile.fullName = dto.fullName;
-      if (dto.highestEducation)
-        user.tutorProfile.highestEducation = dto.highestEducation;
-      if (dto.preferredSubjects)
-        user.tutorProfile.preferredSubjects = dto.preferredSubjects;
-    }
-
-    // cascade: true automatically saves the Base User and TutorProfile simultaneously!
-    return await this.userRepo.save(user);
+  private async findTutor(id: string) {
+    const user = await this.userRepo.findOneBy({ id, role: 'tutor' });
+    if (!user?.tutorProfile) throw new NotFoundException('Tutor not found');
+    return user;
   }
 }

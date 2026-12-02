@@ -1,20 +1,20 @@
-// src/admin/dto/admin.dto.ts
 import {
   IsEmail,
-  IsString,
-  MinLength,
+  IsIn,
   IsNotEmpty,
-  IsEnum,
+  IsString,
+  MaxLength,
+  MinLength,
 } from 'class-validator';
+import { LowerCase, Trim } from '../../common/transforms';
 
 export class CreateStaffDto {
-  @IsString() @IsNotEmpty() fullName: string;
-  @IsEmail() email: string;
-  @IsString() @MinLength(6) password: string;
-  // Strictly limits the dropdown options from your frontend
-  @IsEnum(['admin', 'moderator']) role: string;
+  @Trim() @IsString() @IsNotEmpty() fullName: string;
+  @LowerCase() @IsEmail() email: string;
+  @IsString() @MinLength(8) @MaxLength(72) password: string;
+  @IsIn(['admin', 'moderator']) role: string;
 }
 
 export class UpdateUserStatusDto {
-  @IsEnum(['Active', 'Suspended']) status: string;
+  @IsIn(['Active', 'Suspended']) status: string;
 }
