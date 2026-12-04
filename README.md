@@ -33,6 +33,7 @@ flowchart LR
 | Abdul Quayum Mahi | [@abdulquayummahi](https://github.com/abdulquayummahi) |
 | MD Abdul Ahad | [@A-Ahad395](https://github.com/A-Ahad395) |
 | Kamrul Hasan | [@kamrulhasan702](https://github.com/kamrulhasan702) |
+| Naznin Akter Roshmny | [@roshninaznin](https://github.com/roshninaznin) |
 
 The first group version of the backend, from June 2026, is in [A-Ahad395/TutorBD_Backend](https://github.com/A-Ahad395/TutorBD_Backend).
 
