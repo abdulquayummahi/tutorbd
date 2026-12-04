@@ -26,6 +26,16 @@ flowchart LR
     D --> E[They see each other's<br/>contact details]
 ```
 
+## Team
+
+| Name | GitHub |
+| --- | --- |
+| Abdul Quayum Mahi | [@abdulquayummahi](https://github.com/abdulquayummahi) |
+| MD Abdul Ahad | [@A-Ahad395](https://github.com/A-Ahad395) |
+| Kamrul Hasan | [@kamrulhasan702](https://github.com/kamrulhasan702) |
+
+The first group version of the backend, from June 2026, is in [A-Ahad395/TutorBD_Backend](https://github.com/A-Ahad395/TutorBD_Backend).
+
 ## Folders
 
 | Folder | What is inside |
